@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vela MGC · Open-Source Gold Futures & AI Agent Terminal</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314171f'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%23e5a93c' font-family='monospace' font-weight='bold' font-size='14'%3EAu%3C/text%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Open-source Vela WebGL2 charting terminal for COMEX Micro Gold Futures (MGC) integrated with PineTS v5/v6 scripting and live AI Agent price-action automation."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="terminal-shell" class="terminal-shell">
+      <header class="topbar" role="banner">
+        <div class="brand-cluster">
+          <span class="gold-mark" aria-hidden="true">Au</span>
+          <div class="brand-titles">
+            <h1 class="brand-heading">Vela MGC Terminal</h1>
+            <span class="brand-subtitle">COMEX Micro Gold · $10/pt · $1.00/tick</span>
+          </div>
+        </div>
+
+        <div class="market-strip" id="market-strip" aria-live="polite">
+          <div class="metric-item">
+            <span class="metric-label">Contract</span>
+            <strong class="metric-val mono" id="tele-symbol">COMEX:MGC · 5m</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Last</span>
+            <strong class="metric-val mono" id="tele-price">—</strong>
+          </div>
+          <div class="metric-item hide-sm">
+            <span class="metric-label">Session Range</span>
+            <strong class="metric-val mono" id="tele-range">—</strong>
+          </div>
+          <div class="metric-item hide-md">
+            <span class="metric-label">ATR (14)</span>
+            <strong class="metric-val mono" id="tele-atr">—</strong>
+          </div>
+          <div class="metric-item hide-md">
+            <span class="metric-label">Bias</span>
+            <strong class="metric-val" id="tele-bias">—</strong>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="quick-markets" role="group" aria-label="Quick symbol switcher">
+            <button id="sym-mgc" class="sym-chip is-active" data-symbol="COMEX:MGC" title="COMEX Micro Gold Futures">
+              MGC
+            </button>
+            <button id="sym-gc" class="sym-chip" data-symbol="COMEX:GC" title="COMEX Full Gold Futures">
+              GC
+            </button>
+            <button id="sym-paxg" class="sym-chip" data-symbol="BINANCE:PAXGUSDT" title="24/7 Physical Gold Spot Proxy">
+              PAXG 24/7
+            </button>
+          </div>
+
+          <div class="bridge-status" id="bridge-status" title="Real-time SSE link to Antigravity AI Agent">
+            <span class="status-dot" id="bridge-dot"></span>
+            <span id="bridge-label">AI Agent Live</span>
+          </div>
+
+          <button id="btn-toggle-panel" class="btn-ghost" type="button" aria-expanded="true" aria-controls="agent-drawer">
+            Panel
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace-stage">
+        <section class="chart-host-wrap" aria-label="Vela Financial Chart Workspace">
+          <div id="vela-workspace-container" class="vela-container"></div>
+        </section>
+
+        <aside id="agent-drawer" class="agent-drawer" aria-label="AI Agent and PineTS Studio">
+          <nav class="drawer-tabs" role="tablist" aria-label="Assistant Views">
+            <button id="tab-btn-agent" class="drawer-tab is-active" role="tab" aria-selected="true" data-tab="agent">
+              AI Agent
+            </button>
+            <button id="tab-btn-pine" class="drawer-tab" role="tab" aria-selected="false" data-tab="pine">
+              PineTS Studio
+            </button>
+            <button id="tab-btn-risk" class="drawer-tab" role="tab" aria-selected="false" data-tab="risk">
+              MGC Prop Sizer
+            </button>
+          </nav>
+
+          <!-- TAB 1: AI AGENT -->
+          <div id="tab-panel-agent" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-agent">
+            <div class="panel-section">
+              <div class="section-head">
+                <span class="section-title">One-Click Chart Automation</span>
+                <span class="section-meta mono" id="drawings-counter">0 AI marks</span>
+              </div>
+              <div class="action-grid">
+                <button id="btn-markup-smc" class="action-btn action-primary" type="button">
+                  <span class="action-name">Auto-Markup SMC</span>
+                  <span class="action-desc">FVG · Order Blocks · BSL/SSL</span>
+                </button>
+                <button id="btn-markup-levels" class="action-btn" type="button">
+                  <span class="action-name">COMEX Session & ORB</span>
+                  <span class="action-desc">PDH/PDL + 08:20 ORB Box</span>
+                </button>
+                <button id="btn-anchored-vwap" class="action-btn" type="button">
+                  <span class="action-name">Session Anchored VWAP</span>
+                  <span class="action-desc">Anchor VWAP to day open</span>
+                </button>
+                <button id="btn-run-orb-strategy" class="action-btn" type="button">
+                  <span class="action-name">Run Momentum Strategy</span>
+                  <span class="action-desc">PineTS on-chart Long/Short fills</span>
+                </button>
+              </div>
+              <div class="utility-row">
+                <button id="btn-clear-ai" class="btn-subtle" type="button">Clear AI Drawings</button>
+                <button id="btn-multi-grid" class="btn-subtle" type="button">Toggle 2-Chart Split</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-head">
+                <span class="section-title">Detected MGC Levels (ET)</span>
+              </div>
+              <div class="levels-table mono" id="levels-readout">
+                <div class="level-row"><span>PDH (Prior High)</span><strong id="lvl-pdh">—</strong></div>
+                <div class="level-row"><span>COMEX ORB High</span><strong id="lvl-orbh" class="txt-up">—</strong></div>
+                <div class="level-row"><span>COMEX ORB Low</span><strong id="lvl-orbl" class="txt-down">—</strong></div>
+                <div class="level-row"><span>PDL (Prior Low)</span><strong id="lvl-pdl">—</strong></div>
+              </div>
+            </div>
+
+            <div class="panel-section feed-section">
+              <div class="section-head">
+                <span class="section-title">AI Command Console (Darija / EN)</span>
+              </div>
+              <div id="agent-log" class="agent-log" role="log" aria-live="polite"></div>
+              <form id="agent-prompt-form" class="prompt-form" autocomplete="off">
+                <input
+                  id="agent-prompt-input"
+                  class="prompt-input"
+                  type="text"
+                  placeholder="Ex: dir FVG w ORB, switch 15m, zid RSI, long..."
+                  aria-label="Command for Vela AI Agent"
+                />
+                <button id="btn-send-prompt" class="btn-gold" type="submit">Run</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- TAB 2: PINETS STUDIO -->
+          <div id="tab-panel-pine" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-pine" hidden>
+            <div class="panel-section">
+              <div class="section-head">
+                <span class="section-title">MGC Pine Script® Presets</span>
+              </div>
+              <select id="pine-preset-select" class="field-input" aria-label="Select Pine Script Preset"></select>
+              <p id="pine-preset-desc" class="helper-copy"></p>
+            </div>
+
+            <div class="panel-section feed-section">
+              <div class="section-head">
+                <span class="section-title">PineTS Source (v5 / v6)</span>
+                <span class="section-meta mono">Web Worker</span>
+              </div>
+              <textarea
+                id="pine-editor"
+                class="pine-textarea mono"
+                spellcheck="false"
+                aria-label="Pine Script Editor"
+              ></textarea>
+              <div id="pine-status" class="compiler-status mono">Ready · @luxalgo/vela-pinets</div>
+              <div class="editor-actions">
+                <button id="btn-apply-pine" class="btn-gold" type="button">Execute on Vela Chart</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: MGC PROP RISK SIZER -->
+          <div id="tab-panel-risk" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-risk" hidden>
+            <div class="panel-section">
+              <div class="section-head">
+                <span class="section-title">MGC Prop-Firm Contract Sizer</span>
+                <span class="section-meta mono">$1 / 0.10 tick</span>
+              </div>
+
+              <div class="form-grid">
+                <label class="form-field" for="risk-usd-input">
+                  <span>Risk per Trade ($)</span>
+                  <input id="risk-usd-input" class="field-input mono" type="number" min="10" max="10000" step="10" value="150" />
+                </label>
+                <label class="form-field" for="stop-ticks-input">
+                  <span>Stop Loss (Ticks · 0.10)</span>
+                  <input id="stop-ticks-input" class="field-input mono" type="number" min="5" max="1000" step="5" value="30" />
+                </label>
+                <label class="form-field" for="rr-ratio-input">
+                  <span>Target R:R Ratio</span>
+                  <input id="rr-ratio-input" class="field-input mono" type="number" min="0.5" max="10" step="0.25" value="2" />
+                </label>
+                <label class="form-field" for="daily-dd-input">
+                  <span>Max Daily Loss ($)</span>
+                  <input id="daily-dd-input" class="field-input mono" type="number" min="100" max="50000" step="50" value="1000" />
+                </label>
+              </div>
+
+              <div class="risk-results mono" id="risk-results">
+                <div class="risk-hero">
+                  <span class="risk-hero-label">Recommended Size</span>
+                  <strong class="risk-hero-val" id="res-contracts">5 MGC</strong>
+                </div>
+                <div class="level-row"><span>Stop Distance</span><strong id="res-stop-pts">3.0 pts (30 ticks)</strong></div>
+                <div class="level-row"><span>Actual Dollar Risk</span><strong id="res-actual-risk" class="txt-down">-$150.00</strong></div>
+                <div class="level-row"><span>Target Profit (2.0R)</span><strong id="res-target-usd" class="txt-up">+$300.00</strong></div>
+                <div class="level-row"><span>Losses to Daily Limit</span><strong id="res-survival">6.6 trades</strong></div>
+              </div>
+
+              <div class="position-buttons">
+                <button id="btn-draw-long" class="btn-pos btn-long" type="button">
+                  Plot Long Position on Chart
+                </button>
+                <button id="btn-draw-short" class="btn-pos btn-short" type="button">
+                  Plot Short Position on Chart
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <footer class="drawer-footer">
+            <span>Charts powered by <a href="https://github.com/LuxAlgo/Vela" target="_blank" rel="noreferrer">Vela™</a> &amp; <a href="https://github.com/LuxAlgo/Vela-pinets" target="_blank" rel="noreferrer">PineTS</a></span>
+            <span class="mono">Apache-2.0 / AGPL-3.0</span>
+          </footer>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
